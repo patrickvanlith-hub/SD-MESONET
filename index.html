@@ -3,128 +3,486 @@
 <head>
 <meta charset="UTF-8"/>
 <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
-<title>SD Ag Soil Tracker</title>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<title>SD Mesonet — Current Conditions</title>
 <style>
-@import url('https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Syne:wght@400;600;700;800&display=swap');
-:root{
-  --bg:#0b0f14;--surface:#131920;--surface2:#1a2130;--border:#1e2a38;
-  --green:#3fb950;--blue:#58a6ff;--amber:#e3b341;--red:#f85149;
-  --rain:#5e9ef5;--gdu:#c678dd;--canopy:#f97583;--canopy2:#ffa07a;
-  --text:#dde4ed;--muted:#6b7a8d;--dim:#3a4450;
+@import url('https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Inter:wght@400;500;600;700;800;900&display=swap');
+
+:root {
+  --bg: #f5f7fa;
+  --surface: #ffffff;
+  --surface2: #f0f4f9;
+  --border: #e2e8f0;
+  --border2: #cbd5e1;
+  --green: #16a34a;
+  --green-light: #dcfce7;
+  --green-mid: #86efac;
+  --blue: #2563eb;
+  --blue-light: #dbeafe;
+  --amber: #d97706;
+  --amber-light: #fef3c7;
+  --red: #dc2626;
+  --red-light: #fee2e2;
+  --purple: #7c3aed;
+  --purple-light: #ede9fe;
+  --slate: #475569;
+  --slate-light: #f8fafc;
+  --text: #0f172a;
+  --text2: #334155;
+  --muted: #64748b;
+  --dim: #94a3b8;
+  --rain-color: #0ea5e9;
+  --rain-light: #e0f2fe;
 }
-*{box-sizing:border-box;margin:0;padding:0}
-body{font-family:'Syne',sans-serif;background:var(--bg);color:var(--text);min-height:100vh;padding-bottom:60px}
-.header{padding:22px 32px 18px;border-bottom:1px solid var(--border);display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:14px;background:linear-gradient(160deg,#0e1520,#0b0f14)}
-.eyebrow{font-family:'DM Mono',monospace;font-size:9px;letter-spacing:.22em;text-transform:uppercase;color:var(--green);margin-bottom:5px}
-.h-title{font-size:21px;font-weight:800;letter-spacing:-.02em;line-height:1.1}
-.h-title em{font-style:normal;color:var(--green)}
-.h-sub{font-family:'DM Mono',monospace;font-size:10px;color:var(--muted);margin-top:5px;line-height:1.5}
-.live-pill{display:flex;align-items:center;gap:6px;background:rgba(63,185,80,.1);border:1px solid rgba(63,185,80,.25);border-radius:20px;padding:5px 12px;font-family:'DM Mono',monospace;font-size:10px;color:var(--green);white-space:nowrap}
-.pulse{width:7px;height:7px;background:var(--green);border-radius:50%;animation:blink 2s ease-in-out infinite}
-@keyframes blink{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.35;transform:scale(.75)}}
-.controls{padding:16px 32px;background:var(--surface);border-bottom:1px solid var(--border);display:flex;flex-wrap:wrap;gap:14px;align-items:flex-end}
-.cg{display:flex;flex-direction:column;gap:5px}
-.cl{font-family:'DM Mono',monospace;font-size:9px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
-select{font-family:'Syne',sans-serif;font-size:12px;background:var(--bg);color:var(--text);border:1px solid var(--border);border-radius:6px;padding:7px 28px 7px 10px;cursor:pointer;outline:none;appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' stroke='%236b7a8d' stroke-width='1.5' fill='none' stroke-linecap='round'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 9px center;min-width:185px}
-select:focus{border-color:var(--blue)}
-.btn-load{background:var(--green);color:#0b0f14;border:none;border-radius:6px;padding:7px 18px;font-family:'Syne',sans-serif;font-size:13px;font-weight:700;cursor:pointer;height:34px;transition:opacity .15s}
-.btn-load:hover{opacity:.82}.btn-load:disabled{opacity:.38;cursor:not-allowed}
-.btn-share{background:transparent;color:var(--blue);border:1px solid rgba(88,166,255,.3);border-radius:6px;padding:7px 13px;font-family:'Syne',sans-serif;font-size:12px;font-weight:600;cursor:pointer;height:34px;transition:background .15s;display:flex;align-items:center;gap:5px}
-.btn-share:hover{background:rgba(88,166,255,.07)}
-.tab-bar{display:flex;border-bottom:1px solid var(--border);padding:0 32px;background:var(--surface);overflow-x:auto}
-.tab{font-family:'DM Mono',monospace;font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);padding:10px 13px;cursor:pointer;border-bottom:2px solid transparent;margin-bottom:-1px;transition:color .15s,border-color .15s;white-space:nowrap}
-.tab:hover{color:var(--text)}.tab.active{color:var(--green);border-bottom-color:var(--green)}
-.content{padding:24px 32px}
-.panel{display:none}.panel.active{display:block}
-.stat-row{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:11px;margin-bottom:22px}
-.card{background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:13px 15px;position:relative;overflow:hidden}
-.card::before{content:'';position:absolute;top:0;left:0;right:0;height:2px;border-radius:2px 2px 0 0}
-.card.cg::before{background:var(--green)}.card.cb::before{background:var(--blue)}.card.ca::before{background:var(--amber)}
-.card.cr::before{background:var(--rain)}.card.cd::before{background:var(--gdu)}.card.cc::before{background:var(--canopy)}
-.card-lbl{font-family:'DM Mono',monospace;font-size:9px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);margin-bottom:7px}
-.card-val{font-size:24px;font-weight:800;letter-spacing:-.03em;line-height:1}
-.card-val.sm{font-size:16px;color:var(--muted)}
-.card-note{font-family:'DM Mono',monospace;font-size:9px;color:var(--dim);margin-top:4px;line-height:1.4}
-.insight{background:var(--surface);border:1px solid var(--border);border-left:3px solid var(--amber);border-radius:8px;padding:14px 17px;margin-bottom:20px}
-.insight.canopy-insight{border-left-color:var(--canopy)}
-.insight-title{font-size:9px;font-weight:700;text-transform:uppercase;letter-spacing:.1em;color:var(--amber);margin-bottom:6px}
-.canopy-insight .insight-title{color:var(--canopy)}
-.insight-body{font-size:12px;line-height:1.65;color:var(--muted)}
-.insight-body strong{color:var(--text)}
-.chart-box{background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:18px;margin-bottom:20px}
-.chart-head{display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:8px;margin-bottom:14px}
-.chart-title{font-size:13px;font-weight:700}
-.chart-sub{font-family:'DM Mono',monospace;font-size:9px;color:var(--muted);margin-top:2px}
-.legend{display:flex;flex-wrap:wrap;gap:10px}
-.li{display:flex;align-items:center;gap:5px;font-family:'DM Mono',monospace;font-size:10px;color:var(--muted)}
-.ld{width:10px;height:10px;border-radius:2px;flex-shrink:0}
-canvas{max-height:300px}
-/* stress band legend swatch */
-.band-swatch{width:18px;height:10px;border-radius:2px;background:rgba(249,117,131,.18);border:1px solid rgba(249,117,131,.4)}
-.section-lbl{font-family:'DM Mono',monospace;font-size:9px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);margin-bottom:11px;display:flex;align-items:center;gap:8px}
-.section-lbl::after{content:'';flex:1;height:1px;background:var(--border)}
-.dtable{width:100%;border-collapse:collapse;font-size:11px;margin-bottom:24px}
-.dtable th{font-family:'DM Mono',monospace;font-size:9px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);padding:8px 11px;text-align:left;border-bottom:1px solid var(--border);white-space:nowrap}
-.dtable td{padding:8px 11px;border-bottom:1px solid rgba(30,42,56,.6);font-family:'DM Mono',monospace;font-size:11px;vertical-align:middle}
-.dtable tr:hover td{background:rgba(255,255,255,.013)}
-.dtable tr.fc td{color:var(--muted)}
-.t2{color:var(--green);font-weight:500}.t4{color:var(--blue);font-weight:500}.tr{color:var(--rain)}.tg{color:var(--gdu)}.tc{color:var(--canopy)}
-.badge{display:inline-flex;align-items:center;gap:3px;padding:2px 7px;border-radius:4px;font-size:9px;font-weight:600;letter-spacing:.05em}
-.badge.up{background:rgba(227,179,65,.14);color:var(--amber)}.badge.nt{background:rgba(107,122,141,.1);color:var(--muted)}
-.badge.dn{background:rgba(88,166,255,.12);color:var(--blue)}.badge.hot{background:rgba(248,81,73,.14);color:var(--red)}
-.badge.stress{background:rgba(249,117,131,.14);color:var(--canopy)}.badge.ok{background:rgba(63,185,80,.12);color:var(--green)}
-.above{color:var(--green);font-weight:600}.below{color:var(--muted)}
-/* canopy stage bar */
-.stage-bar{display:flex;gap:0;border-radius:6px;overflow:hidden;height:28px;margin:14px 0 6px}
-.stage-seg{display:flex;align-items:center;justify-content:center;font-family:'DM Mono',monospace;font-size:9px;font-weight:500;transition:flex .4s ease;position:relative;overflow:hidden}
-.stage-seg.active-stage{outline:2px solid white;outline-offset:-2px;z-index:1}
-.stage-lbl{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:0 4px}
-/* model explanation box */
-.model-box{background:var(--surface2);border:1px solid var(--border);border-radius:8px;padding:14px 16px;margin-bottom:20px}
-.model-box-title{font-family:'DM Mono',monospace;font-size:9px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);margin-bottom:8px}
-.model-box p{font-size:11px;line-height:1.7;color:var(--muted);margin-bottom:6px}
-.model-box p:last-child{margin-bottom:0}
-.model-box strong{color:var(--text)}
-/* GDU pieces */
-.gdu-wrap{background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:18px;margin-bottom:20px}
-.ms-row{display:flex;flex-wrap:wrap;gap:9px;margin-top:14px}
-.ms{background:var(--surface2);border:1px solid var(--border);border-radius:8px;padding:9px 13px;flex:1;min-width:110px}
-.ms-lbl{font-family:'DM Mono',monospace;font-size:9px;color:var(--muted);margin-bottom:3px}
-.ms-val{font-size:13px;font-weight:700}
-.ms-val.reached{color:var(--green)}.ms-val.proj{color:var(--amber)}.ms-val.far{color:var(--muted)}
-.prog-wrap{margin:14px 0 3px}
-.prog-lbl{display:flex;justify-content:space-between;font-family:'DM Mono',monospace;font-size:9px;color:var(--muted);margin-bottom:4px}
-.prog-bar{width:100%;height:5px;background:var(--border);border-radius:3px;overflow:hidden}
-.prog-fill{height:100%;background:linear-gradient(90deg,var(--gdu),#9b59d4);border-radius:3px;transition:width .6s ease}
-.state-box{background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:48px 28px;text-align:center}
-.state-icon{font-size:30px;margin-bottom:11px}.state-title{font-size:14px;font-weight:700;margin-bottom:4px}
-.state-sub{font-family:'DM Mono',monospace;font-size:10px;color:var(--muted);line-height:1.7}
-.spinner{width:26px;height:26px;border:2.5px solid var(--border);border-top-color:var(--green);border-radius:50%;animation:spin .75s linear infinite;margin:0 auto 11px}
-@keyframes spin{to{transform:rotate(360deg)}}
-.toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%) translateY(70px);background:var(--green);color:#0b0f14;padding:8px 18px;border-radius:6px;font-size:12px;font-weight:700;transition:transform .28s ease;z-index:9999;pointer-events:none}
-.toast.show{transform:translateX(-50%) translateY(0)}
-.footer{text-align:center;padding:18px 32px;font-family:'DM Mono',monospace;font-size:9px;color:var(--dim);border-top:1px solid var(--border);margin-top:10px;line-height:1.9}
-.footer a{color:var(--muted);text-decoration:none}.footer a:hover{color:var(--text)}
-@media(max-width:560px){.header,.controls,.content,.tab-bar{padding-left:14px;padding-right:14px}.card-val{font-size:19px}.h-title{font-size:17px}}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html { scroll-behavior: smooth; }
+
+body {
+  font-family: 'Inter', sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  min-height: 100vh;
+  padding-bottom: 48px;
+}
+
+/* ── HEADER ── */
+.header {
+  background: var(--text);
+  padding: 20px 28px 18px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+.header-left {}
+.logo-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 3px;
+}
+.logo-icon {
+  width: 32px; height: 32px;
+  background: var(--green);
+  border-radius: 8px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 16px;
+}
+.logo-text {
+  font-size: 18px;
+  font-weight: 800;
+  color: #fff;
+  letter-spacing: -.02em;
+}
+.logo-text span { color: #4ade80; }
+.header-sub {
+  font-family: 'DM Mono', monospace;
+  font-size: 10px;
+  color: #94a3b8;
+  letter-spacing: .06em;
+}
+.live-badge {
+  display: flex; align-items: center; gap: 6px;
+  background: rgba(74,222,128,.12);
+  border: 1px solid rgba(74,222,128,.3);
+  border-radius: 20px;
+  padding: 5px 12px;
+  font-family: 'DM Mono', monospace;
+  font-size: 10px;
+  color: #4ade80;
+}
+.pulse {
+  width: 6px; height: 6px;
+  background: #4ade80;
+  border-radius: 50%;
+  animation: blink 2s ease-in-out infinite;
+}
+@keyframes blink { 0%,100%{opacity:1}50%{opacity:.3} }
+
+/* ── CONTROLS ── */
+.controls {
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+  padding: 16px 28px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px;
+  align-items: flex-end;
+}
+.cg { display: flex; flex-direction: column; gap: 5px; }
+.cl {
+  font-family: 'DM Mono', monospace;
+  font-size: 9px;
+  letter-spacing: .12em;
+  text-transform: uppercase;
+  color: var(--muted);
+  font-weight: 500;
+}
+select, input[type="date"] {
+  font-family: 'Inter', sans-serif;
+  font-size: 13px;
+  font-weight: 500;
+  background: var(--surface);
+  color: var(--text);
+  border: 1.5px solid var(--border2);
+  border-radius: 8px;
+  padding: 8px 12px;
+  cursor: pointer;
+  outline: none;
+  height: 38px;
+}
+select {
+  appearance: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' stroke='%2364748b' stroke-width='1.5' fill='none' stroke-linecap='round'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 10px center;
+  padding-right: 30px;
+  min-width: 190px;
+}
+select:focus, input[type="date"]:focus { border-color: var(--blue); }
+.date-row { display: flex; gap: 8px; align-items: flex-end; flex-wrap: wrap; }
+.preset-btn {
+  font-family: 'DM Mono', monospace;
+  font-size: 10px;
+  font-weight: 500;
+  background: var(--surface2);
+  color: var(--muted);
+  border: 1.5px solid var(--border);
+  border-radius: 6px;
+  padding: 0 10px;
+  height: 38px;
+  cursor: pointer;
+  transition: all .15s;
+  white-space: nowrap;
+}
+.preset-btn:hover, .preset-btn.active {
+  background: var(--blue-light);
+  color: var(--blue);
+  border-color: var(--blue);
+}
+.btn-load {
+  background: var(--green);
+  color: #fff;
+  border: none;
+  border-radius: 8px;
+  padding: 0 22px;
+  height: 38px;
+  font-family: 'Inter', sans-serif;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: opacity .15s;
+  white-space: nowrap;
+}
+.btn-load:hover { opacity: .88; }
+.btn-load:disabled { opacity: .4; cursor: not-allowed; }
+.btn-share {
+  background: transparent;
+  color: var(--blue);
+  border: 1.5px solid #bfdbfe;
+  border-radius: 8px;
+  padding: 0 14px;
+  height: 38px;
+  font-family: 'Inter', sans-serif;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  display: flex; align-items: center; gap: 6px;
+  transition: background .15s;
+}
+.btn-share:hover { background: var(--blue-light); }
+
+/* ── STATION META BAR ── */
+.meta-bar {
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+  padding: 10px 28px;
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  flex-wrap: wrap;
+  font-family: 'DM Mono', monospace;
+  font-size: 10px;
+  color: var(--muted);
+}
+.meta-bar strong { color: var(--text2); font-weight: 600; }
+.meta-dot { width: 3px; height: 3px; background: var(--border2); border-radius: 50%; }
+
+/* ── CONTENT ── */
+.content { padding: 24px 28px; max-width: 1100px; margin: 0 auto; }
+
+/* ── SECTION LABEL ── */
+.sec-label {
+  font-family: 'DM Mono', monospace;
+  font-size: 9px;
+  letter-spacing: .14em;
+  text-transform: uppercase;
+  color: var(--dim);
+  font-weight: 500;
+  margin-bottom: 12px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.sec-label::after { content:''; flex:1; height:1px; background:var(--border); }
+
+/* ── CARD GRID ── */
+.card-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+  gap: 14px;
+  margin-bottom: 28px;
+}
+.card-grid.wide { grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); }
+
+/* ── BIG STAT CARD ── */
+.stat-card {
+  background: var(--surface);
+  border: 1.5px solid var(--border);
+  border-radius: 14px;
+  padding: 18px 18px 16px;
+  position: relative;
+  overflow: hidden;
+  transition: box-shadow .15s;
+}
+.stat-card:hover { box-shadow: 0 4px 16px rgba(0,0,0,.07); }
+.stat-card .accent-bar {
+  position: absolute;
+  top: 0; left: 0; right: 0;
+  height: 3px;
+  border-radius: 14px 14px 0 0;
+}
+.stat-card.green .accent-bar { background: var(--green); }
+.stat-card.blue .accent-bar { background: var(--blue); }
+.stat-card.amber .accent-bar { background: var(--amber); }
+.stat-card.rain .accent-bar { background: var(--rain-color); }
+.stat-card.purple .accent-bar { background: var(--purple); }
+.stat-card.red .accent-bar { background: var(--red); }
+
+.card-icon {
+  font-size: 18px;
+  margin-bottom: 10px;
+  line-height: 1;
+}
+.card-label {
+  font-family: 'DM Mono', monospace;
+  font-size: 9px;
+  letter-spacing: .12em;
+  text-transform: uppercase;
+  color: var(--muted);
+  margin-bottom: 6px;
+  font-weight: 500;
+}
+.card-value {
+  font-size: 36px;
+  font-weight: 900;
+  letter-spacing: -.04em;
+  line-height: 1;
+  color: var(--text);
+}
+.card-value.md { font-size: 28px; }
+.card-value.sm { font-size: 20px; color: var(--muted); }
+.card-unit {
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--muted);
+  letter-spacing: 0;
+}
+.card-sub {
+  font-family: 'DM Mono', monospace;
+  font-size: 9px;
+  color: var(--dim);
+  margin-top: 7px;
+  line-height: 1.5;
+}
+.card-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 8px;
+  border-radius: 5px;
+  font-family: 'DM Mono', monospace;
+  font-size: 9px;
+  font-weight: 600;
+  margin-top: 7px;
+}
+.badge-green { background: var(--green-light); color: var(--green); }
+.badge-amber { background: var(--amber-light); color: var(--amber); }
+.badge-red { background: var(--red-light); color: var(--red); }
+.badge-blue { background: var(--blue-light); color: var(--blue); }
+.badge-purple { background: var(--purple-light); color: var(--purple); }
+.badge-gray { background: var(--surface2); color: var(--muted); }
+
+/* ── SUMMARY INSIGHT ── */
+.insight {
+  background: var(--surface);
+  border: 1.5px solid var(--border);
+  border-radius: 14px;
+  padding: 18px 20px;
+  margin-bottom: 24px;
+  border-left: 4px solid var(--amber);
+}
+.insight-label {
+  font-family: 'DM Mono', monospace;
+  font-size: 9px;
+  letter-spacing: .12em;
+  text-transform: uppercase;
+  color: var(--amber);
+  font-weight: 600;
+  margin-bottom: 7px;
+}
+.insight-text {
+  font-size: 13px;
+  line-height: 1.7;
+  color: var(--text2);
+}
+.insight-text strong { color: var(--text); }
+
+/* ── FORECAST ROW ── */
+.forecast-strip {
+  display: flex;
+  gap: 10px;
+  overflow-x: auto;
+  padding-bottom: 6px;
+  margin-bottom: 28px;
+  -webkit-overflow-scrolling: touch;
+}
+.fc-day {
+  background: var(--surface);
+  border: 1.5px solid var(--border);
+  border-radius: 12px;
+  padding: 14px 12px;
+  min-width: 90px;
+  flex-shrink: 0;
+  text-align: center;
+}
+.fc-day.today {
+  border-color: var(--blue);
+  background: var(--blue-light);
+}
+.fc-dow {
+  font-family: 'DM Mono', monospace;
+  font-size: 9px;
+  letter-spacing: .1em;
+  text-transform: uppercase;
+  color: var(--muted);
+  margin-bottom: 6px;
+}
+.fc-day.today .fc-dow { color: var(--blue); }
+.fc-hi { font-size: 22px; font-weight: 800; letter-spacing: -.03em; }
+.fc-lo { font-size: 13px; font-weight: 600; color: var(--muted); margin-top: 1px; }
+.fc-rain {
+  font-family: 'DM Mono', monospace;
+  font-size: 10px;
+  color: var(--rain-color);
+  margin-top: 6px;
+  font-weight: 500;
+}
+.fc-gdu {
+  font-family: 'DM Mono', monospace;
+  font-size: 9px;
+  color: var(--purple);
+  margin-top: 3px;
+}
+
+/* ── STATE ── */
+.state-box {
+  background: var(--surface);
+  border: 1.5px solid var(--border);
+  border-radius: 14px;
+  padding: 56px 32px;
+  text-align: center;
+}
+.state-icon { font-size: 40px; margin-bottom: 14px; }
+.state-title { font-size: 16px; font-weight: 700; margin-bottom: 6px; }
+.state-sub {
+  font-family: 'DM Mono', monospace;
+  font-size: 11px;
+  color: var(--muted);
+  line-height: 1.7;
+  max-width: 380px;
+  margin: 0 auto;
+}
+.spinner {
+  width: 30px; height: 30px;
+  border: 3px solid var(--border);
+  border-top-color: var(--green);
+  border-radius: 50%;
+  animation: spin .7s linear infinite;
+  margin: 0 auto 14px;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+
+/* ── TOAST ── */
+.toast {
+  position: fixed;
+  bottom: 20px; left: 50%;
+  transform: translateX(-50%) translateY(60px);
+  background: var(--text);
+  color: #fff;
+  padding: 9px 20px;
+  border-radius: 8px;
+  font-size: 13px;
+  font-weight: 600;
+  transition: transform .25s ease;
+  z-index: 9999;
+  pointer-events: none;
+}
+.toast.show { transform: translateX(-50%) translateY(0); }
+
+/* ── FOOTER ── */
+.footer {
+  text-align: center;
+  padding: 20px 28px;
+  font-family: 'DM Mono', monospace;
+  font-size: 9px;
+  color: var(--dim);
+  border-top: 1px solid var(--border);
+  margin-top: 12px;
+  line-height: 2;
+}
+.footer a { color: var(--muted); text-decoration: none; }
+.footer a:hover { color: var(--text); }
+
+/* ── DISCLAIMER ── */
+.disclaimer {
+  background: var(--amber-light);
+  border: 1px solid #fcd34d;
+  border-radius: 10px;
+  padding: 12px 16px;
+  margin-bottom: 22px;
+  font-family: 'DM Mono', monospace;
+  font-size: 10px;
+  color: #92400e;
+  line-height: 1.6;
+}
+
+@media (max-width: 560px) {
+  .header, .controls, .content, .meta-bar { padding-left: 16px; padding-right: 16px; }
+  .card-value { font-size: 28px; }
+  .card-grid { grid-template-columns: repeat(2, 1fr); }
+}
 </style>
 </head>
 <body>
 
+<!-- HEADER -->
 <div class="header">
-  <div>
-    <div class="eyebrow">SD Mesonet · Ag Intelligence</div>
-    <div class="h-title">South Dakota <em>Soil Tracker</em></div>
-    <div class="h-sub">Pierre → Nebraska border · Brookings–Pierre northern edge<br>Soil temp · Rainfall · GDU Base-50 · Canopy Temp Model · April 10 baseline</div>
+  <div class="header-left">
+    <div class="logo-row">
+      <div class="logo-icon">🌾</div>
+      <div class="logo-text">SD <span>Mesonet</span></div>
+    </div>
+    <div class="header-sub">Current Conditions · South of US Hwy 14 · Pierre → Nebraska</div>
   </div>
-  <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
-    <div class="live-pill"><div class="pulse"></div>Open-Meteo Live</div>
-  </div>
+  <div class="live-badge"><div class="pulse"></div>Open-Meteo Live</div>
 </div>
 
+<!-- CONTROLS -->
 <div class="controls">
   <div class="cg">
-    <div class="cl">SD Mesonet Station</div>
+    <div class="cl">Station</div>
     <select id="stationSelect">
       <optgroup label="── Northern Boundary (Hwy 14) ──">
         <option value="44.3684,-100.3510">Pierre</option>
@@ -181,653 +539,382 @@ canvas{max-height:300px}
       </optgroup>
     </select>
   </div>
+
   <div class="cg">
-    <div class="cl">Planting Threshold</div>
-    <select id="thresholdSelect">
-      <option value="50">50°F — Standard corn</option>
-      <option value="45">45°F — Cool-season crops</option>
-      <option value="55">55°F — Warm-season crops</option>
-      <option value="60">60°F — Optimal germination</option>
-    </select>
+    <div class="cl">Start Date (for totals)</div>
+    <div class="date-row">
+      <button class="preset-btn" onclick="setPreset('04-10')">Apr 10</button>
+      <button class="preset-btn" onclick="setPreset('05-01')">May 1</button>
+      <button class="preset-btn" onclick="setPreset('05-15')">May 15</button>
+      <button class="preset-btn" onclick="setPreset('06-01')">Jun 1</button>
+      <input type="date" id="startDate" onchange="clearPresets()"/>
+    </div>
   </div>
-  <div class="cg">
-    <div class="cl">Corn planted</div>
-    <select id="plantedSelect">
-      <option value="0">Not yet planted</option>
-      <option value="apr10">Apr 10</option>
-      <option value="apr20">Apr 20</option>
-      <option value="may01">May 1</option>
-      <option value="may10">May 10</option>
-      <option value="may20">May 20</option>
-    </select>
-  </div>
-  <div style="display:flex;gap:8px">
-    <button class="btn-load" id="loadBtn" onclick="loadData()">Load Data</button>
+
+  <div style="display:flex;gap:8px;align-items:flex-end">
+    <button class="btn-load" id="loadBtn" onclick="loadData()">Load</button>
     <button class="btn-share" onclick="copyLink()">
-      <svg width="11" height="11" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="13" cy="3" r="1.5"/><circle cx="3" cy="8" r="1.5"/><circle cx="13" cy="13" r="1.5"/><path d="M4.5 7.2l7-3.4M4.5 8.8l7 3.4"/></svg>
+      <svg width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="13" cy="3" r="1.5"/><circle cx="3" cy="8" r="1.5"/><circle cx="13" cy="13" r="1.5"/><path d="M4.5 7.2l7-3.4M4.5 8.8l7 3.4"/></svg>
       Share
     </button>
   </div>
 </div>
 
-<div class="tab-bar">
-  <div class="tab active" data-tab="soil" onclick="switchTab('soil')">Soil Temp</div>
-  <div class="tab" data-tab="canopy" onclick="switchTab('canopy')">🌽 Canopy</div>
-  <div class="tab" data-tab="gdu" onclick="switchTab('gdu')">GDU Base-50</div>
-  <div class="tab" data-tab="rain" onclick="switchTab('rain')">Rainfall</div>
-  <div class="tab" data-tab="table" onclick="switchTab('table')">Data Table</div>
+<!-- META BAR -->
+<div class="meta-bar" id="metaBar" style="display:none">
+  <span id="metaStation"><strong>—</strong></span>
+  <div class="meta-dot"></div>
+  <span id="metaCoords">—</span>
+  <div class="meta-dot"></div>
+  <span>Totals from <strong id="metaStart">—</strong></span>
+  <div class="meta-dot"></div>
+  <span id="metaUpdated">—</span>
 </div>
 
+<!-- MAIN CONTENT -->
 <div class="content">
-  <div id="panel-soil" class="panel active">
-    <div id="soil-content"><div class="state-box"><div class="state-icon">🌱</div><div class="state-title">Select a station and load data</div><div class="state-sub">Soil temp 2" & 4" · rainfall bars · canopy overlay · 7-day forecast<br>GDU Base-50 · April 10 baseline · Pierre → Nebraska</div></div></div>
-  </div>
-  <div id="panel-canopy" class="panel">
-    <div id="canopy-content"><div class="state-box"><div class="state-icon">🌽</div><div class="state-title">Load a station to see canopy temperature model</div><div class="state-sub">Estimated canopy temp by corn growth stage<br>VPD-adjusted · rainfall stress index · well-watered vs stressed range</div></div></div>
-  </div>
-  <div id="panel-gdu" class="panel">
-    <div id="gdu-content"><div class="state-box"><div class="state-icon">📈</div><div class="state-title">Load a station to see GDU</div><div class="state-sub">Base-50°F growing degree units since April 10<br>Corn growth stage milestones projected</div></div></div>
-  </div>
-  <div id="panel-rain" class="panel">
-    <div id="rain-content"><div class="state-box"><div class="state-icon">🌧️</div><div class="state-title">Load a station to see rainfall</div><div class="state-sub">Daily precipitation + cumulative total since April 10</div></div></div>
-  </div>
-  <div id="panel-table" class="panel">
-    <div id="table-content"><div class="state-box"><div class="state-icon">📋</div><div class="state-title">Load a station to see the data table</div><div class="state-sub">All variables · observed + 7-day forecast · canopy estimates included</div></div></div>
+  <div id="mainContent">
+    <div class="state-box">
+      <div class="state-icon">🌱</div>
+      <div class="state-title">Select a station and start date</div>
+      <div class="state-sub">Current soil temp · air temp · precipitation total · GDU accumulation · 7-day outlook</div>
+    </div>
   </div>
 </div>
 
 <div class="footer">
-  Weather data via <a href="https://open-meteo.com" target="_blank">Open-Meteo</a> (ERA5-Land / GFS) ·
-  Station coords from <a href="https://climate.sdstate.edu" target="_blank">SD Mesonet @ SDSU</a> ·
-  Canopy model: CWSI-based (Jackson et al.) · LAI curve after Nielsen/Ritchie corn phenology ·
-  Model estimates only — not a substitute for in-field IR measurement
+  Data via <a href="https://open-meteo.com" target="_blank">Open-Meteo</a> (ERA5-Land historical + GFS forecast) ·
+  Station coordinates from <a href="https://climate.sdstate.edu" target="_blank">SD Mesonet @ SDSU</a><br>
+  Soil temp: 6 cm ≈ 2" · 18 cm ≈ 4" · GDU = Base-50°F corn formula ·
+  Model estimates — verify critical decisions in-field
 </div>
+
 <div class="toast" id="toast">Link copied!</div>
 
 <script>
-// ═══════════════════════════════════════════════════════
-// CANOPY TEMPERATURE MODEL — CORN
-// ═══════════════════════════════════════════════════════
-//
-// Approach: simplified CWSI (Crop Water Stress Index) model
-// References: Jackson et al. 1981; Idso et al. 1981; Nielsen corn phenology
-//
-// canopyTemp = airTemp + ΔT_vpd + ΔT_stage + ΔT_stress
-//
-// Where:
-//  ΔT_vpd    = VPD-driven heating (high VPD = warmer canopy)
-//  ΔT_stage  = stage correction (pre-canopy closure = closer to air temp;
-//               full canopy = max evaporative cooling)
-//  ΔT_stress = rainfall deficit stress (reduces cooling capacity)
-//
-// VPD (kPa) from Tmax, Tmin, RHmean via Magnus formula
-// LAI (canopy fraction) mapped from cumulative GDU using corn phenology curve
-// ═══════════════════════════════════════════════════════
-
-// Corn GDU → LAI fraction (0–1 scale, 1 = full canopy at ~800 GDU)
-// Based on Ritchie & Otter 1985 corn phenology
-const CORN_LAI_CURVE = [
-  {gdu:0,   lai:0.00}, // pre-emergence
-  {gdu:50,  lai:0.02}, // VE emergence
-  {gdu:100, lai:0.05}, // V1
-  {gdu:200, lai:0.12}, // V3
-  {gdu:350, lai:0.30}, // V6 — knee high
-  {gdu:500, lai:0.55}, // V9
-  {gdu:650, lai:0.80}, // V12
-  {gdu:800, lai:0.95}, // VT — tassel, full canopy
-  {gdu:1100,lai:1.00}, // R1 silk — peak LAI
-  {gdu:1400,lai:0.92}, // R3 milk — slight senescence begins
-  {gdu:2000,lai:0.65}, // R5 dent
-  {gdu:2700,lai:0.20}, // R6 maturity — significant senescence
-];
-
-function getLAI(cumGDU) {
-  if (cumGDU <= 0) return 0;
-  for (let i = 1; i < CORN_LAI_CURVE.length; i++) {
-    if (cumGDU <= CORN_LAI_CURVE[i].gdu) {
-      const t = (cumGDU - CORN_LAI_CURVE[i-1].gdu) /
-                (CORN_LAI_CURVE[i].gdu - CORN_LAI_CURVE[i-1].gdu);
-      return CORN_LAI_CURVE[i-1].lai + t*(CORN_LAI_CURVE[i].lai - CORN_LAI_CURVE[i-1].lai);
-    }
-  }
-  return CORN_LAI_CURVE[CORN_LAI_CURVE.length-1].lai;
-}
-
-function getCornStage(cumGDU) {
-  if (cumGDU < 50)   return {stage:'Pre-VE', desc:'Pre-emergence'};
-  if (cumGDU < 200)  return {stage:'VE–V3',  desc:'Seedling'};
-  if (cumGDU < 350)  return {stage:'V3–V6',  desc:'Early vegetative'};
-  if (cumGDU < 650)  return {stage:'V6–V12', desc:'Mid vegetative'};
-  if (cumGDU < 800)  return {stage:'V12–VT', desc:'Late vegetative'};
-  if (cumGDU < 1100) return {stage:'VT–R1',  desc:'Tassel / Silk'};
-  if (cumGDU < 1400) return {stage:'R1–R3',  desc:'Blister / Milk'};
-  if (cumGDU < 2000) return {stage:'R3–R5',  desc:'Milk / Dough'};
-  if (cumGDU < 2700) return {stage:'R5–R6',  desc:'Dent / Maturity'};
-  return {stage:'R6',desc:'Physiological maturity'};
-}
-
-// Magnus formula: saturation vapor pressure (kPa) from temp °F
-function esat(tF) {
-  const tC = (tF - 32) * 5/9;
-  return 0.6108 * Math.exp(17.27 * tC / (tC + 237.3));
-}
-
-// VPD (kPa) from Tmax, Tmin °F and mean RH %
-function calcVPD(tmax, tmin, rhmean) {
-  if (tmax==null||tmin==null||rhmean==null) return null;
-  const es = (esat(tmax) + esat(tmin)) / 2;
-  const ea = es * (rhmean / 100);
-  return Math.max(0, es - ea);
-}
-
-// Rainfall stress index: rolling 14-day cumulative rain vs expected (0=severe, 1=none)
-// Simple: 1.0" per 14 days in SD summer = baseline adequacy
-function rainStress(daily, idx) {
-  const window = 14;
-  let rain = 0;
-  for (let i = Math.max(0, idx-window); i <= idx; i++) rain += daily[i]?.rain || 0;
-  const adequate = 1.0; // inches per 14 days
-  return Math.min(1, rain / adequate); // 0 = very dry, 1 = well-watered
-}
-
-// MAIN CANOPY MODEL
-// Returns { well: canopy temp well-watered (°F), stressed: canopy temp stressed (°F), midpoint }
-function calcCanopyTemp(day, cumGDU, stressIdx) {
-  if (day.tmax == null || day.tmin == null) return null;
-  const airAvg = (day.tmax + day.tmin) / 2;
-  const vpd = calcVPD(day.tmax, day.tmin, day.rhmean);
-  if (vpd == null) return null;
-  const lai = getLAI(cumGDU);
-  const canopyFrac = Math.min(1, lai); // 0–1
-
-  // Before emergence — canopy follows soil surface, not air temp
-  if (cumGDU < 50) {
-    return { well: day.temp2 || airAvg, stressed: day.temp2 || airAvg, midpoint: day.temp2 || airAvg, lai, vpd, stressIdx, note:'pre-emergence' };
-  }
-
-  // VPD effect: high VPD pulls more heat into canopy (partially offset by transpiration)
-  // Coefficient ~1.5–2.5°F per kPa of VPD for well-watered crop (Idso 1982)
-  const vpdHeating = vpd * 1.8;
-
-  // Evaporative cooling from canopy (max ~4°F at full canopy, scales with LAI)
-  const maxCooling = 4.0;
-  const coolingWell    = maxCooling * canopyFrac * stressIdx;          // full water = max cooling
-  const coolingStress  = maxCooling * canopyFrac * Math.max(0, stressIdx - 0.5); // stressed = reduced
-
-  // Canopy temp = air + VPD heating - evaporative cooling
-  const well     = airAvg + vpdHeating - coolingWell;
-  const stressed = airAvg + vpdHeating - coolingStress;
-
-  return {
-    well:      Math.round(well * 10) / 10,
-    stressed:  Math.round(stressed * 10) / 10,
-    midpoint:  Math.round((well + stressed) / 2 * 10) / 10,
-    lai:       Math.round(lai * 100) / 100,
-    vpd:       Math.round(vpd * 100) / 100,
-    stressIdx: Math.round(stressIdx * 100) / 100,
-    note:      getCornStage(cumGDU).stage
-  };
-}
-
-// ═══════════════════════════════════════════════════════
-// APP STATE
-// ═══════════════════════════════════════════════════════
-let charts={}, appData=null;
-
-function switchTab(name){
-  document.querySelectorAll('.tab').forEach(t=>t.classList.toggle('active',t.dataset.tab===name));
-  document.querySelectorAll('.panel').forEach(p=>p.classList.remove('active'));
-  document.getElementById('panel-'+name).classList.add('active');
-}
-
-// ═══════════════════════════════════════════════════════
-// LOAD DATA
-// ═══════════════════════════════════════════════════════
-async function loadData(){
-  const btn=document.getElementById('loadBtn');
-  const sel=document.getElementById('stationSelect');
-  const [lat,lon]=sel.value.split(',');
-  const threshold=parseFloat(document.getElementById('thresholdSelect').value);
-  const stationName=sel.options[sel.selectedIndex].text;
-  btn.disabled=true; btn.textContent='Loading…'; showLoading();
-  try{
-    const today=new Date();
-    const todayStr=today.toISOString().split('T')[0];
-    let sy=today.getFullYear();
-    if(today<new Date(`${sy}-04-10`)) sy--;
-    const startDate=`${sy}-04-10`;
-    const pastDays=Math.min(90,Math.max(0,Math.floor((today-new Date(startDate))/86400000)));
-    const url=`https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}`+
-      `&hourly=soil_temperature_6cm,soil_temperature_18cm`+
-      `&daily=temperature_2m_max,temperature_2m_min,precipitation_sum,relative_humidity_2m_max,relative_humidity_2m_min`+
-      `&past_days=${pastDays}&forecast_days=7`+
-      `&timezone=America%2FChicago&temperature_unit=fahrenheit&precipitation_unit=inch`;
-    const resp=await fetch(url);
-    if(!resp.ok) throw new Error(`API error ${resp.status}`);
-    const json=await resp.json();
-    const daily=buildDaily(json,startDate,todayStr);
-    appData={daily,stationName,lat,lon,threshold,startDate,todayStr};
-    renderAll(appData);
-  }catch(err){
-    const net=err.name==='TypeError'||err.message.includes('Load')||err.message.includes('fetch');
-    showError(net
-      ?`Network blocked in this preview.<br><span style="font-size:9px;opacity:.55">Download the file → open in Safari or Chrome. Live data will load.</span>`
-      :err.message);
-  }finally{btn.disabled=false;btn.textContent='Load Data';}
-}
-
-// ═══════════════════════════════════════════════════════
-// BUILD DAILY DATA + CANOPY
-// ═══════════════════════════════════════════════════════
-function buildDaily(json,startDate,todayStr){
-  // Hourly soil temp
-  const ht=json.hourly.time,hs6=json.hourly.soil_temperature_6cm,hs18=json.hourly.soil_temperature_18cm;
-  const hmap={};
-  ht.forEach((t,i)=>{
-    const d=t.split('T')[0]; if(d<startDate) return;
-    if(!hmap[d]) hmap[d]={s6:[],s18:[]};
-    if(hs6[i]!=null) hmap[d].s6.push(hs6[i]);
-    if(hs18[i]!=null) hmap[d].s18.push(hs18[i]);
-  });
-  const avg=a=>a.length?a.reduce((s,v)=>s+v,0)/a.length:null;
-  const rnd=(v,d=1)=>v!=null?Math.round(v*10**d)/10**d:null;
-
-  const dt=json.daily.time,dmax=json.daily.temperature_2m_max,dmin=json.daily.temperature_2m_min;
-  const dpr=json.daily.precipitation_sum;
-  const drhmax=json.daily.relative_humidity_2m_max,drhmin=json.daily.relative_humidity_2m_min;
-
-  const result=[];
-  dt.forEach((date,i)=>{
-    if(date<startDate) return;
-    const sm=hmap[date]||{s6:[],s18:[]};
-    const tmax=dmax[i],tmin=dmin[i];
-    const rhmean=(drhmax[i]!=null&&drhmin[i]!=null)?(drhmax[i]+drhmin[i])/2:null;
-    const tmxC=tmax!=null?Math.min(tmax,86):null;
-    const gdu=(tmxC!=null&&tmin!=null)?Math.max(0,(tmxC+Math.max(tmin,50))/2-50):null;
-    result.push({date,temp2:rnd(avg(sm.s6)),temp4:rnd(avg(sm.s18)),tmax:rnd(tmax),tmin:rnd(tmin),rhmean:rnd(rhmean,1),rain:rnd(dpr[i],2),gdu:rnd(gdu,1),isForecast:date>todayStr});
-  });
-
-  // Cumulative rain, GDU, canopy
-  let cr=0,cg=0;
-  result.forEach((d,i)=>{
-    if(!d.isForecast){cr+=d.rain||0;cg+=d.gdu||0;}
-    d.cumRain=rnd(cr,2);
-    d.cumGDU=rnd(cg,1);
-    // Canopy uses cumulative GDU at this point and rolling rain stress
-    const si=rainStress(result,i);
-    d.canopy=calcCanopyTemp(d,cg,si);
-  });
-  return result;
-}
-
-// ═══════════════════════════════════════════════════════
-// RENDER ALL
-// ═══════════════════════════════════════════════════════
-function renderAll(d){renderSoil(d);renderCanopy(d);renderGDU(d);renderRain(d);renderTable(d);}
-
-// ═══════════════════════════════════════════════════════
-// SOIL TAB — with canopy midpoint overlay
-// ═══════════════════════════════════════════════════════
-function renderSoil({daily,stationName,threshold}){
-  const obs=daily.filter(d=>!d.isForecast);
-  const latest=obs[obs.length-1]||daily[0];
-  const trend=calcTrend(obs);
-  const totalRain=obs.reduce((s,d)=>s+(d.rain||0),0);
-  const totalGDU=obs.reduce((s,d)=>s+(d.gdu||0),0);
-  const latestCanopy=latest?.canopy;
-  const hasCanopy=latestCanopy&&latestCanopy.lai>0.05;
-
-  document.getElementById('soil-content').innerHTML=`
-    <div class="stat-row">
-      <div class="card cg"><div class="card-lbl">2-inch soil today</div><div class="card-val">${latest?.temp2!=null?latest.temp2+'°F':'—'}</div><div class="card-note">≈ 6 cm · bare soil</div></div>
-      <div class="card cb"><div class="card-lbl">4-inch soil today</div><div class="card-val">${latest?.temp4!=null?latest.temp4+'°F':'—'}</div><div class="card-note">≈ 18 cm · rooting zone</div></div>
-      <div class="card ca"><div class="card-lbl">Warming rate (2")</div><div class="card-val ${!trend?'sm':''}">${trend?(trend.rate2>0?'+':'')+trend.rate2+'°/day':'N/A'}</div><div class="card-note">${trend?.trend2?.label||'Need more data'}</div></div>
-      <div class="card cr"><div class="card-lbl">Rain since Apr 10</div><div class="card-val">${totalRain.toFixed(2)}"</div><div class="card-note">${obs.length} days observed</div></div>
-      ${hasCanopy?`<div class="card cc"><div class="card-lbl">Est. canopy temp</div><div class="card-val">${latestCanopy.well}–${latestCanopy.stressed}°F</div><div class="card-note">${latestCanopy.note} · LAI ${latestCanopy.lai}</div></div>`:''}
-    </div>
-    ${trend?`<div class="insight"><div class="insight-title">🌾 Advisor Summary · ${stationName}</div><div class="insight-body">
-      Soil at <strong>2"</strong> is <strong>${latest?.temp2}°F</strong> — trending <strong>${trend.trend2.label.toLowerCase()}</strong> at ${trend.rate2>0?'+':''}${trend.rate2}°F/day.
-      The <strong>4" rooting zone</strong> reads <strong>${latest?.temp4}°F</strong>.
-      ${latest?.temp2>=threshold?`<strong>Both depths exceed ${threshold}°F</strong> — planting conditions favorable.`:trend.daysTo?`<strong>${threshold}°F at 2"</strong> projected in ~<strong>${trend.daysTo} days</strong>.`:'Warming trend not yet established.'}
-      ${hasCanopy?`Estimated canopy: <strong>${latestCanopy.well}–${latestCanopy.stressed}°F</strong> (${latestCanopy.note}, VPD ${latestCanopy.vpd} kPa).`:''}
-    </div></div>`:''}
-    <div class="chart-box">
-      <div class="chart-head">
-        <div><div class="chart-title">Soil Temp + Rainfall + Canopy Est.</div><div class="chart-sub">${stationName} · °F left · rainfall right · dashed = forecast · shaded = canopy range</div></div>
-        <div class="legend">
-          <div class="li"><div class="ld" style="background:var(--green)"></div>2-inch</div>
-          <div class="li"><div class="ld" style="background:var(--blue)"></div>4-inch</div>
-          <div class="li"><div class="ld" style="background:var(--rain);opacity:.7"></div>Rain</div>
-          <div class="li"><div class="ld" style="background:var(--canopy)"></div>Canopy est.</div>
-          <div class="li"><div class="band-swatch"></div>Stress band</div>
-        </div>
-      </div>
-      <canvas id="soilChart"></canvas>
-    </div>`;
-  setTimeout(()=>buildSoilChart(daily,threshold),30);
-}
-
-function buildSoilChart(daily,threshold){
-  const ctx=document.getElementById('soilChart')?.getContext('2d');
-  if(!ctx) return; if(charts.soil) charts.soil.destroy();
-  const obsLen=daily.filter(d=>!d.isForecast).length;
-  const labels=daily.map(d=>fmtDate(d.date));
-  const s2o=daily.map((d,i)=>i<obsLen?d.temp2:null);
-  const s4o=daily.map((d,i)=>i<obsLen?d.temp4:null);
-  const s2f=daily.map((d,i)=>i>=obsLen-1?d.temp2:null);
-  const s4f=daily.map((d,i)=>i>=obsLen-1?d.temp4:null);
-  const rain=daily.map(d=>d.isForecast?null:(d.rain||0));
-  const thr=daily.map(()=>threshold);
-  // Canopy midpoint (observed + forecast where crop exists)
-  const cMid=daily.map(d=>d.canopy&&d.canopy.lai>0.05?d.canopy.midpoint:null);
-  const cWell=daily.map(d=>d.canopy&&d.canopy.lai>0.05?d.canopy.well:null);
-  const cStress=daily.map(d=>d.canopy&&d.canopy.lai>0.05?d.canopy.stressed:null);
-
-  charts.soil=new Chart(ctx,{
-    data:{labels,datasets:[
-      {type:'bar',data:rain,backgroundColor:'rgba(94,158,245,.38)',yAxisID:'yR',order:4,label:'Rain'},
-      // stress band — fill between well and stressed
-      {type:'line',data:cStress,borderColor:'transparent',backgroundColor:'rgba(249,117,131,.15)',fill:'+1',tension:.4,pointRadius:0,yAxisID:'yT',order:3,label:'Canopy stressed'},
-      {type:'line',data:cWell,borderColor:'transparent',backgroundColor:'transparent',fill:false,tension:.4,pointRadius:0,yAxisID:'yT',order:3,label:'Canopy well'},
-      // canopy midpoint line
-      {type:'line',data:cMid,borderColor:'#f97583',backgroundColor:'transparent',borderWidth:1.8,borderDash:[3,3],pointRadius:0,tension:.4,yAxisID:'yT',order:2,label:'Canopy est.'},
-      {type:'line',data:s2o,borderColor:'#3fb950',backgroundColor:'transparent',borderWidth:2.5,pointRadius:2,tension:.35,yAxisID:'yT',order:1,label:'2" obs'},
-      {type:'line',data:s2f,borderColor:'#3fb950',backgroundColor:'transparent',borderWidth:2,borderDash:[5,4],pointRadius:1.5,tension:.35,yAxisID:'yT',order:1,label:'2" fcst'},
-      {type:'line',data:s4o,borderColor:'#58a6ff',backgroundColor:'transparent',borderWidth:2.5,pointRadius:2,tension:.35,yAxisID:'yT',order:1,label:'4" obs'},
-      {type:'line',data:s4f,borderColor:'#58a6ff',backgroundColor:'transparent',borderWidth:2,borderDash:[5,4],pointRadius:1.5,tension:.35,yAxisID:'yT',order:1,label:'4" fcst'},
-      {type:'line',data:thr,borderColor:'#e3b341',backgroundColor:'transparent',borderWidth:1.5,borderDash:[7,5],pointRadius:0,yAxisID:'yT',order:2,label:'Threshold'},
-    ]},
-    options:{responsive:true,maintainAspectRatio:true,interaction:{mode:'index',intersect:false},
-      plugins:{legend:{display:false},tooltip:{backgroundColor:'#131920',borderColor:'#1e2a38',borderWidth:1,titleColor:'#dde4ed',bodyColor:'#6b7a8d',padding:10,
-        titleFont:{family:'Syne',weight:'700',size:11},bodyFont:{family:'DM Mono',size:10},
-        callbacks:{label:c=>{if(c.parsed.y==null) return null; const u=c.dataset.yAxisID==='yR'?'"':'°F'; return` ${c.dataset.label}: ${c.parsed.y}${u}`;},
-        filter:item=>!['Canopy stressed','Canopy well'].includes(item.dataset.label)}}},
-      scales:{
-        x:{grid:{color:'rgba(30,42,56,.8)'},ticks:{color:'#3a4450',font:{family:'DM Mono',size:9},maxTicksLimit:12,maxRotation:40}},
-        yT:{type:'linear',position:'left',grid:{color:'rgba(30,42,56,.8)'},ticks:{color:'#3a4450',font:{family:'DM Mono',size:9},callback:v=>v+'°F'},title:{display:true,text:'Temp (°F)',color:'#3a4450',font:{family:'DM Mono',size:9}}},
-        yR:{type:'linear',position:'right',grid:{drawOnChartArea:false},ticks:{color:'rgba(94,158,245,.6)',font:{family:'DM Mono',size:9},callback:v=>v+'"'},min:0,title:{display:true,text:'Rain (in)',color:'rgba(94,158,245,.6)',font:{family:'DM Mono',size:9}}}
-      }}
+// ── PRESET DATE LOGIC ──────────────────────────────────
+function setPreset(mmdd) {
+  const yr = new Date().getFullYear();
+  document.getElementById('startDate').value = `${yr}-${mmdd}`;
+  document.querySelectorAll('.preset-btn').forEach(b => {
+    b.classList.toggle('active', b.textContent.trim() === fmtPresetLabel(mmdd));
   });
 }
-
-// ═══════════════════════════════════════════════════════
-// CANOPY TAB
-// ═══════════════════════════════════════════════════════
-const STAGE_COLORS=['#2d6a4f','#40916c','#52b788','#74c69d','#95d5b2','#b7e4c7','#e3b341','#f4a261','#e76f51'];
-const STAGE_SEGS=[
-  {label:'Pre-VE',gduEnd:50},{label:'V1–V3',gduEnd:200},{label:'V3–V6',gduEnd:350},
-  {label:'V6–V12',gduEnd:650},{label:'V12–VT',gduEnd:800},{label:'VT–R1',gduEnd:1100},
-  {label:'R1–R3',gduEnd:1400},{label:'R3–R5',gduEnd:2000},{label:'R6',gduEnd:2700}
-];
-
-function renderCanopy({daily,stationName}){
-  const obs=daily.filter(d=>!d.isForecast&&d.canopy!=null);
-  const latest=obs[obs.length-1];
-  const hasData=latest&&latest.canopy&&latest.canopy.lai>0.02;
-  const cumGDU=latest?.cumGDU||0;
-  const stage=getCornStage(cumGDU);
-  const c=latest?.canopy;
-  const avgVPD=obs.length>0?(obs.reduce((s,d)=>s+(d.canopy?.vpd||0),0)/obs.length).toFixed(2):null;
-  const stressedDays=obs.filter(d=>d.canopy&&d.canopy.stressIdx<0.4).length;
-
-  // Active stage index
-  const activeSegIdx=STAGE_SEGS.findIndex((_,i)=>{
-    const prev=i>0?STAGE_SEGS[i-1].gduEnd:0;
-    return cumGDU>=prev&&cumGDU<STAGE_SEGS[i].gduEnd;
-  });
-
-  document.getElementById('canopy-content').innerHTML=`
-    <div class="stat-row">
-      <div class="card cc"><div class="card-lbl">Est. canopy (well-watered)</div><div class="card-val ${!hasData?'sm':''}">${hasData?c.well+'°F':'Pre-canopy'}</div><div class="card-note">Lower bound · full transpiration</div></div>
-      <div class="card cc"><div class="card-lbl">Est. canopy (stressed)</div><div class="card-val ${!hasData?'sm':''}">${hasData?c.stressed+'°F':'—'}</div><div class="card-note">Upper bound · reduced transpiration</div></div>
-      <div class="card ca"><div class="card-lbl">Current VPD</div><div class="card-val ${!hasData?'sm':''}">${hasData?c.vpd+' kPa':'—'}</div><div class="card-note">Atmospheric demand · avg ${avgVPD||'—'} kPa</div></div>
-      <div class="card cd"><div class="card-lbl">Crop stage</div><div class="card-val sm">${stage.stage}</div><div class="card-note">${stage.desc} · LAI ${hasData?c.lai:'—'}</div></div>
-      <div class="card ${stressedDays>5?'ca':'cg'}"><div class="card-lbl">Stress days (14-day window)</div><div class="card-val">${stressedDays}</div><div class="card-note">${stressedDays>5?'⚠ Monitor closely':'Adequate moisture'}</div></div>
-    </div>
-
-    <div class="insight canopy-insight">
-      <div class="insight-title">🌡️ Canopy Temperature Advisory · ${stationName}</div>
-      <div class="insight-body">
-        ${hasData
-          ?`At <strong>${stage.stage} (${stage.desc})</strong> with a canopy fraction of <strong>${c.lai}</strong>,
-            estimated midday canopy temperature is <strong>${c.well}–${c.stressed}°F</strong>
-            (well-watered to moisture-stressed). Air temperature averaged
-            <strong>${latest.tmax!=null&&latest.tmin!=null?((latest.tmax+latest.tmin)/2).toFixed(1)+'°F':'—'}</strong> with VPD of <strong>${c.vpd} kPa</strong>.
-            ${c.stressIdx<0.4?`<strong>⚠ Low rainfall index (${c.stressIdx}) — canopy may be running warm.</strong> Consider scouting for heat/drought stress.`
-            :c.stressIdx>0.8?`Moisture index adequate (${c.stressIdx}) — canopy cooling near optimal.`
-            :`Moderate moisture index (${c.stressIdx}) — some stress possible during peak VPD hours.`}`
-          :`Canopy model activates after crop emergence (~50 GDU). Set your planting date in the controls and accumulate GDUs to see estimates.`}
-        <br><span style="font-size:10px;opacity:.55;margin-top:6px;display:block">Model uses CWSI framework (Jackson et al. 1981) with corn LAI phenology curve. Estimates only — verify with IR thermometer for management decisions.</span>
-      </div>
-    </div>
-
-    <!-- Growth stage progress bar -->
-    <div class="chart-box">
-      <div class="chart-head"><div><div class="chart-title">Corn Growth Stage Progress</div><div class="chart-sub">GDU accumulation mapped to phenological stage · current position highlighted</div></div></div>
-      <div class="stage-bar">
-        ${STAGE_SEGS.map((seg,i)=>{
-          const prev=i>0?STAGE_SEGS[i-1].gduEnd:0;
-          const width=seg.gduEnd-prev;
-          const pct=(width/2700*100).toFixed(1);
-          const isActive=i===activeSegIdx||(cumGDU>=2700&&i===STAGE_SEGS.length-1);
-          return`<div class="stage-seg ${isActive?'active-stage':''}" style="flex:${pct};background:${STAGE_COLORS[i]};color:rgba(255,255,255,${isActive?1:.6})">
-            <span class="stage-lbl">${seg.label}</span></div>`;
-        }).join('')}
-      </div>
-      <div style="font-family:'DM Mono',monospace;font-size:9px;color:var(--muted);text-align:center;margin-top:6px">
-        ${cumGDU.toFixed(0)} GDU accumulated · ${stage.stage} · ${(cumGDU/2700*100).toFixed(1)}% to maturity
-      </div>
-    </div>
-
-    <div class="chart-box">
-      <div class="chart-head">
-        <div><div class="chart-title">Estimated Canopy Temp vs Air Temp</div><div class="chart-sub">${stationName} · well-watered (lower) to stressed (upper) band · °F</div></div>
-        <div class="legend">
-          <div class="li"><div class="band-swatch"></div>Canopy range</div>
-          <div class="li"><div class="ld" style="background:var(--canopy)"></div>Canopy midpoint</div>
-          <div class="li"><div class="ld" style="background:var(--amber);opacity:.7"></div>Air avg</div>
-        </div>
-      </div>
-      <canvas id="canopyChart"></canvas>
-    </div>
-
-    <div class="model-box">
-      <div class="model-box-title">How This Model Works</div>
-      <p><strong>Base relationship:</strong> Canopy temp = Air temp + VPD heating − Evaporative cooling. Pre-emergence the canopy tracks soil surface temp; after VE it diverges based on crop development.</p>
-      <p><strong>VPD (Vapor Pressure Deficit)</strong> is calculated from daily max/min air temp and relative humidity. High VPD (hot, dry air) pulls more heat into the canopy. Typical SD summer VPD: 1–3 kPa.</p>
-      <p><strong>LAI (Leaf Area Index)</strong> is estimated from cumulative GDU using the Ritchie corn phenology curve. More leaf area = more transpirational cooling capacity. Full canopy (~0.95 LAI) is reached around 800 GDU (VT/tassel).</p>
-      <p><strong>Rainfall stress index</strong> is a 14-day rolling window: below 1" over 14 days = partial stress; below 0.5" = severe stress. A stressed crop can't fully transpire → canopy runs 3–6°F hotter than a well-watered one.</p>
-      <p><strong>Interpretation:</strong> The shaded band shows the probable range. Well-watered (lower bound) assumes full transpiration. Stressed (upper bound) assumes ~50% reduced cooling. The midpoint is the best single estimate. <strong>Use an IR thermometer at shoulder height for management-grade readings.</strong></p>
-    </div>`;
-
-  setTimeout(()=>buildCanopyChart(daily),30);
+function fmtPresetLabel(mmdd) {
+  const map = {'04-10':'Apr 10','05-01':'May 1','05-15':'May 15','06-01':'Jun 1'};
+  return map[mmdd] || mmdd;
+}
+function clearPresets() {
+  document.querySelectorAll('.preset-btn').forEach(b => b.classList.remove('active'));
 }
 
-function buildCanopyChart(daily){
-  const ctx=document.getElementById('canopyChart')?.getContext('2d');
-  if(!ctx) return; if(charts.canopy) charts.canopy.destroy();
-  const labels=daily.map(d=>fmtDate(d.date));
-  const cMid=daily.map(d=>d.canopy&&d.canopy.lai>0.02?d.canopy.midpoint:null);
-  const cWell=daily.map(d=>d.canopy&&d.canopy.lai>0.02?d.canopy.well:null);
-  const cStr=daily.map(d=>d.canopy&&d.canopy.lai>0.02?d.canopy.stressed:null);
-  const airAvg=daily.map(d=>d.tmax!=null&&d.tmin!=null?Math.round((d.tmax+d.tmin)/2*10)/10:null);
-
-  charts.canopy=new Chart(ctx,{
-    data:{labels,datasets:[
-      // stress fill band
-      {type:'line',data:cStr,borderColor:'transparent',backgroundColor:'rgba(249,117,131,.18)',fill:'+1',tension:.4,pointRadius:0,label:'Stressed'},
-      {type:'line',data:cWell,borderColor:'rgba(249,117,131,.3)',backgroundColor:'transparent',fill:false,borderWidth:1,tension:.4,pointRadius:0,label:'Well-watered'},
-      // midpoint
-      {type:'line',data:cMid,borderColor:'#f97583',backgroundColor:'transparent',borderWidth:2,tension:.4,pointRadius:2,label:'Canopy mid'},
-      // air
-      {type:'line',data:airAvg,borderColor:'#e3b341',backgroundColor:'transparent',borderWidth:1.5,borderDash:[5,4],tension:.35,pointRadius:1.5,label:'Air avg'},
-    ]},
-    options:{responsive:true,maintainAspectRatio:true,interaction:{mode:'index',intersect:false},
-      plugins:{legend:{display:false},tooltip:{backgroundColor:'#131920',borderColor:'#1e2a38',borderWidth:1,titleColor:'#dde4ed',bodyColor:'#6b7a8d',padding:10,
-        titleFont:{family:'Syne',weight:'700',size:11},bodyFont:{family:'DM Mono',size:10},
-        callbacks:{label:c=>{if(c.parsed.y==null) return null; return` ${c.dataset.label}: ${c.parsed.y}°F`;},
-        filter:i=>i.dataset.label!=='Stressed'}}},
-      scales:{
-        x:{grid:{color:'rgba(30,42,56,.8)'},ticks:{color:'#3a4450',font:{family:'DM Mono',size:9},maxTicksLimit:12,maxRotation:40}},
-        y:{grid:{color:'rgba(30,42,56,.8)'},ticks:{color:'#3a4450',font:{family:'DM Mono',size:9},callback:v=>v+'°F'},title:{display:true,text:'Temperature (°F)',color:'#3a4450',font:{family:'DM Mono',size:9}}}
-      }}
-  });
-}
-
-// ═══════════════════════════════════════════════════════
-// GDU TAB
-// ═══════════════════════════════════════════════════════
-const MILESTONES=[{gdu:50,label:'Emergence'},{gdu:200,label:'V3'},{gdu:350,label:'V6 (knee-high)'},{gdu:800,label:'VT (tassel)'},{gdu:1100,label:'R1 (silk)'},{gdu:2700,label:'R6 (maturity)'}];
-function renderGDU({daily,stationName}){
-  const obs=daily.filter(d=>!d.isForecast&&d.gdu!=null);
-  const all=daily.filter(d=>d.gdu!=null);
-  const cumObs=obs.reduce((s,d)=>s+(d.gdu||0),0);
-  const cumAll=all.reduce((s,d)=>s+(d.gdu||0),0);
-  const avgGDU=obs.length>3?cumObs/obs.length:null;
-  const pct=Math.min(100,(cumObs/2700)*100).toFixed(1);
-  const ms=MILESTONES.map(m=>{
-    if(cumObs>=m.gdu) return{...m,status:'reached',display:'✓ Reached'};
-    if(avgGDU&&avgGDU>0){const days=Math.ceil((m.gdu-cumObs)/avgGDU);const d=new Date();d.setDate(d.getDate()+days);return{...m,status:'proj',display:'~'+d.toLocaleDateString('en-US',{month:'short',day:'numeric'})};}
-    return{...m,status:'far',display:'—'};
-  });
-  document.getElementById('gdu-content').innerHTML=`
-    <div class="stat-row">
-      <div class="card cd"><div class="card-lbl">GDU accumulated (obs)</div><div class="card-val">${cumObs.toFixed(0)}</div><div class="card-note">Base-50°F · since April 10</div></div>
-      <div class="card cd"><div class="card-lbl">GDU incl. 7-day fcst</div><div class="card-val">${cumAll.toFixed(0)}</div><div class="card-note">Projected total</div></div>
-      <div class="card ca"><div class="card-lbl">Avg GDU / day</div><div class="card-val ${!avgGDU?'sm':''}">${avgGDU?avgGDU.toFixed(1):'N/A'}</div><div class="card-note">Observed period</div></div>
-    </div>
-    <div class="gdu-wrap">
-      <div class="chart-head"><div><div class="chart-title">Cumulative GDU Accumulation</div><div class="chart-sub">${stationName} · Base-50°F corn scale · dashed = forecast</div></div></div>
-      <div class="prog-wrap"><div class="prog-lbl"><span>0</span><span>${cumObs.toFixed(0)} / 2700 GDU to maturity</span><span>2700</span></div><div class="prog-bar"><div class="prog-fill" style="width:${pct}%"></div></div></div>
-      <canvas id="gduChart" style="max-height:240px"></canvas>
-      <div class="ms-row">${ms.map(m=>`<div class="ms"><div class="ms-lbl">${m.label} (${m.gdu})</div><div class="ms-val ${m.status}">${m.display}</div></div>`).join('')}</div>
-    </div>`;
-  setTimeout(()=>buildGDUChart(daily),30);
-}
-function buildGDUChart(daily){
-  const ctx=document.getElementById('gduChart')?.getContext('2d');
-  if(!ctx) return; if(charts.gdu) charts.gdu.destroy();
-  const obsLen=daily.filter(d=>!d.isForecast).length;
-  const labels=daily.map(d=>fmtDate(d.date));
-  let cum=0;
-  const cumArr=daily.map(d=>{if(d.gdu!=null)cum+=d.gdu;return parseFloat(cum.toFixed(1));});
-  const cumObs=cumArr.map((v,i)=>i<obsLen?v:null);
-  const cumFc=cumArr.map((v,i)=>i>=obsLen-1?v:null);
-  const bars=daily.map(d=>d.isForecast?null:(d.gdu||0));
-  const mLines=MILESTONES.map(m=>({type:'line',data:daily.map(()=>m.gdu),borderColor:'rgba(198,120,221,.2)',backgroundColor:'transparent',borderWidth:1,borderDash:[4,6],pointRadius:0,tension:0,yAxisID:'y',order:3,label:m.label}));
-  charts.gdu=new Chart(ctx,{
-    data:{labels,datasets:[
-      {type:'bar',data:bars,backgroundColor:'rgba(198,120,221,.25)',yAxisID:'yD',order:3,label:'Daily GDU'},
-      {type:'line',data:cumObs,borderColor:'#c678dd',backgroundColor:'rgba(198,120,221,.07)',fill:true,borderWidth:2.5,pointRadius:1.5,tension:.4,yAxisID:'y',order:1,label:'Cumulative'},
-      {type:'line',data:cumFc,borderColor:'#c678dd',backgroundColor:'transparent',borderWidth:2,borderDash:[5,4],pointRadius:1,tension:.4,yAxisID:'y',order:1,label:'Projected'},
-      ...mLines
-    ]},
-    options:{responsive:true,maintainAspectRatio:true,interaction:{mode:'index',intersect:false},
-      plugins:{legend:{display:false},tooltip:{backgroundColor:'#131920',borderColor:'#1e2a38',borderWidth:1,titleColor:'#dde4ed',bodyColor:'#6b7a8d',padding:10,titleFont:{family:'Syne',weight:'700',size:11},bodyFont:{family:'DM Mono',size:10}}},
-      scales:{
-        x:{grid:{color:'rgba(30,42,56,.8)'},ticks:{color:'#3a4450',font:{family:'DM Mono',size:9},maxTicksLimit:12,maxRotation:40}},
-        y:{position:'left',grid:{color:'rgba(30,42,56,.8)'},ticks:{color:'#3a4450',font:{family:'DM Mono',size:9}},title:{display:true,text:'Cumulative GDU',color:'#3a4450',font:{family:'DM Mono',size:9}}},
-        yD:{position:'right',grid:{drawOnChartArea:false},ticks:{color:'rgba(198,120,221,.5)',font:{family:'DM Mono',size:9}},min:0,title:{display:true,text:'Daily GDU',color:'rgba(198,120,221,.5)',font:{family:'DM Mono',size:9}}}
-      }}
-  });
-}
-
-// ═══════════════════════════════════════════════════════
-// RAIN TAB
-// ═══════════════════════════════════════════════════════
-function renderRain({daily,stationName}){
-  const obs=daily.filter(d=>!d.isForecast);
-  const tot=obs.reduce((s,d)=>s+(d.rain||0),0);
-  const rdays=obs.filter(d=>(d.rain||0)>=0.01).length;
-  const mx=obs.reduce((m,d)=>(d.rain||0)>(m.rain||0)?d:m,obs[0]||{});
-  const fc7=daily.filter(d=>d.isForecast).reduce((s,d)=>s+(d.rain||0),0);
-  document.getElementById('rain-content').innerHTML=`
-    <div class="stat-row">
-      <div class="card cr"><div class="card-lbl">Total rain since Apr 10</div><div class="card-val">${tot.toFixed(2)}"</div><div class="card-note">${rdays} rain days · ${obs.length} days total</div></div>
-      <div class="card cr"><div class="card-lbl">7-day forecast rain</div><div class="card-val">${fc7.toFixed(2)}"</div><div class="card-note">Model projection</div></div>
-      <div class="card cb"><div class="card-lbl">Largest single day</div><div class="card-val">${mx?.rain!=null?mx.rain+'"':'—'}</div><div class="card-note">${mx?.date?fmtDate(mx.date):'—'}</div></div>
-    </div>
-    <div class="chart-box">
-      <div class="chart-head">
-        <div><div class="chart-title">Daily Rainfall + Cumulative Total</div><div class="chart-sub">${stationName} · inches · forecast grayed</div></div>
-        <div class="legend"><div class="li"><div class="ld" style="background:var(--rain);opacity:.8"></div>Daily</div><div class="li"><div class="ld" style="background:var(--blue)"></div>Cumulative</div></div>
-      </div>
-      <canvas id="rainChart"></canvas>
-    </div>`;
-  setTimeout(()=>buildRainChart(daily),30);
-}
-function buildRainChart(daily){
-  const ctx=document.getElementById('rainChart')?.getContext('2d');
-  if(!ctx) return; if(charts.rain) charts.rain.destroy();
-  const labels=daily.map(d=>fmtDate(d.date));
-  const bars=daily.map(d=>d.rain||0);
-  const bc=daily.map(d=>d.isForecast?'rgba(94,158,245,.2)':'rgba(94,158,245,.6)');
-  charts.rain=new Chart(ctx,{
-    data:{labels,datasets:[
-      {type:'bar',data:bars,backgroundColor:bc,yAxisID:'yR',order:2,label:'Daily'},
-      {type:'line',data:daily.map(d=>d.cumRain),borderColor:'#58a6ff',backgroundColor:'rgba(88,166,255,.07)',fill:true,borderWidth:2,pointRadius:1.5,tension:.4,yAxisID:'yC',order:1,label:'Cumulative'}
-    ]},
-    options:{responsive:true,maintainAspectRatio:true,interaction:{mode:'index',intersect:false},
-      plugins:{legend:{display:false},tooltip:{backgroundColor:'#131920',borderColor:'#1e2a38',borderWidth:1,titleColor:'#dde4ed',bodyColor:'#6b7a8d',padding:10,titleFont:{family:'Syne',weight:'700',size:11},bodyFont:{family:'DM Mono',size:10},callbacks:{label:c=>` ${c.dataset.label}: ${c.parsed.y?.toFixed(2)}"`}}},
-      scales:{
-        x:{grid:{color:'rgba(30,42,56,.8)'},ticks:{color:'#3a4450',font:{family:'DM Mono',size:9},maxTicksLimit:14,maxRotation:40}},
-        yR:{position:'left',grid:{color:'rgba(30,42,56,.8)'},ticks:{color:'rgba(94,158,245,.7)',font:{family:'DM Mono',size:9},callback:v=>v+'"'},min:0,title:{display:true,text:'Daily (in)',color:'rgba(94,158,245,.7)',font:{family:'DM Mono',size:9}}},
-        yC:{position:'right',grid:{drawOnChartArea:false},ticks:{color:'rgba(88,166,255,.5)',font:{family:'DM Mono',size:9},callback:v=>v+'"'},min:0,title:{display:true,text:'Cumulative (in)',color:'rgba(88,166,255,.5)',font:{family:'DM Mono',size:9}}}
-      }}
-  });
-}
-
-// ═══════════════════════════════════════════════════════
-// DATA TABLE
-// ═══════════════════════════════════════════════════════
-function renderTable({daily,threshold}){
-  const rows=[...daily].slice(-25);
-  document.getElementById('table-content').innerHTML=`
-    <div class="section-lbl">All Variables · Recent Observed + 7-Day Forecast</div>
-    <div style="overflow-x:auto">
-    <table class="dtable"><thead><tr>
-      <th>Date</th><th>2" Soil</th><th>4" Soil</th><th>Hi/Lo</th><th>Rain</th><th>Cum Rain</th><th>GDU</th><th>Cum GDU</th><th>VPD kPa</th><th>Canopy Est.</th><th>Stress</th><th>vs ${threshold}°F</th>
-    </tr></thead><tbody>
-    ${rows.map((d,i)=>{
-      const p=rows[i-1];
-      const delta=p?.temp2!=null&&d.temp2!=null?d.temp2-p.temp2:null;
-      const tb=delta==null?{l:'—',c:'nt'}:delta>1?{l:'↑ +'+delta.toFixed(1),c:'hot'}:delta>0.2?{l:'↑ +'+delta.toFixed(1),c:'up'}:delta<-0.2?{l:'↓ '+delta.toFixed(1),c:'dn'}:{l:'→ '+(delta>=0?'+':'')+delta.toFixed(1),c:'nt'};
-      const vs=d.temp2!=null?(d.temp2>=threshold?`<span class="above">✓</span>`:`<span class="below">-${(threshold-d.temp2).toFixed(1)}°</span>`):'—';
-      const canopyStr=d.canopy&&d.canopy.lai>0.02?`${d.canopy.well}–${d.canopy.stressed}°`:'—';
-      const stressStr=d.canopy?`<span class="badge ${d.canopy.stressIdx<0.4?'stress':d.canopy.stressIdx>0.8?'ok':'nt'}">${d.canopy.stressIdx<0.4?'DRY':d.canopy.stressIdx>0.8?'OK':'MOD'}</span>`:'—';
-      return`<tr class="${d.isForecast?'fc':''}"><td>${fmtDate(d.date)}${d.isForecast?' <span style="font-size:8px;opacity:.4">FCST</span>':''}</td><td class="t2">${d.temp2!=null?d.temp2+'°':'—'}</td><td class="t4">${d.temp4!=null?d.temp4+'°':'—'}</td><td style="color:var(--muted)">${d.tmax!=null&&d.tmin!=null?d.tmax+'°/'+d.tmin+'°':'—'}</td><td class="tr">${d.rain!=null?d.rain+'"':'—'}</td><td class="tr">${d.cumRain!=null?d.cumRain+'"':'—'}</td><td class="tg">${d.gdu!=null?d.gdu.toFixed(1):'—'}</td><td class="tg">${d.cumGDU!=null?d.cumGDU.toFixed(0):'—'}</td><td style="color:var(--muted)">${d.canopy?.vpd!=null?d.canopy.vpd:'—'}</td><td class="tc">${canopyStr}</td><td>${stressStr}</td><td>${vs}</td></tr>`;
-    }).join('')}
-    </tbody></table></div>`;
-}
-
-// ═══════════════════════════════════════════════════════
-// SHARED UTILITIES
-// ═══════════════════════════════════════════════════════
-function calcTrend(obs){
-  const d=obs.filter(o=>o.temp2!=null);
-  if(d.length<4) return null;
-  const n=d.length,x=d.map((_,i)=>i);
-  const reg=ys=>{const mx=(n-1)/2,my=ys.reduce((s,v)=>s+v,0)/n,num=x.reduce((s,xi,i)=>s+(xi-mx)*(ys[i]-my),0),den=x.reduce((s,xi)=>s+(xi-mx)**2,0);return den?num/den:0;};
-  const r2=Math.round(reg(d.map(o=>o.temp2))*10)/10,r4=Math.round(reg(d.map(o=>o.temp4))*10)/10;
-  const lat2=d[d.length-1].temp2;
-  const daysTo=lat2<50&&r2>0?Math.ceil((50-lat2)/r2):null;
-  const lbl=r=>r>1.5?{label:'RISING FAST'}:r>0.3?{label:'WARMING'}:r>-0.3?{label:'STABLE'}:{label:'COOLING'};
-  return{rate2:r2,rate4:r4,trend2:lbl(r2),trend4:lbl(r4),daysTo};
-}
-function fmtDate(s){return new Date(s+'T12:00:00').toLocaleDateString('en-US',{month:'short',day:'numeric',weekday:'short'});}
-function showLoading(){['soil','gdu','rain','table','canopy'].forEach(p=>{document.getElementById(p+'-content').innerHTML=`<div class="state-box"><div class="spinner"></div><div class="state-title">Loading…</div><div class="state-sub">Querying Open-Meteo</div></div>`;});}
-function showError(msg){['soil','gdu','rain','table','canopy'].forEach(p=>{document.getElementById(p+'-content').innerHTML=`<div class="state-box"><div class="state-icon">⚠️</div><div class="state-title">Could not load data</div><div class="state-sub" style="line-height:1.8">${msg}</div></div>`;});}
-function copyLink(){
-  const s=document.getElementById('stationSelect'),t=document.getElementById('thresholdSelect').value,pl=document.getElementById('plantedSelect').value;
-  const url=`${location.href.split('?')[0]}?station=${encodeURIComponent(s.value)}&threshold=${t}&planted=${pl}`;
-  navigator.clipboard.writeText(url).then(()=>{const el=document.getElementById('toast');el.classList.add('show');setTimeout(()=>el.classList.remove('show'),2500);});
-}
+// Set default to Apr 10 of current year
 (function(){
-  const p=new URLSearchParams(location.search);
-  if(p.get('station')){const sel=document.getElementById('stationSelect');for(let o of sel.options)if(o.value===p.get('station')){sel.value=p.get('station');break;}}
-  if(p.get('threshold')) document.getElementById('thresholdSelect').value=p.get('threshold');
-  if(p.get('planted')) document.getElementById('plantedSelect').value=p.get('planted');
-  if(p.get('station')||p.get('threshold')) loadData();
+  const yr = new Date().getFullYear();
+  document.getElementById('startDate').value = `${yr}-04-10`;
+  document.querySelectorAll('.preset-btn')[0].classList.add('active');
+})();
+
+// ── LOAD DATA ──────────────────────────────────────────
+async function loadData() {
+  const btn = document.getElementById('loadBtn');
+  const sel = document.getElementById('stationSelect');
+  const [lat, lon] = sel.value.split(',');
+  const stationName = sel.options[sel.selectedIndex].text;
+  const startDate = document.getElementById('startDate').value;
+
+  if (!startDate) { alert('Please select a start date.'); return; }
+
+  btn.disabled = true; btn.textContent = 'Loading…';
+  showLoading();
+
+  try {
+    const today = new Date();
+    const todayStr = today.toISOString().split('T')[0];
+    const pastDays = Math.min(92, Math.max(1, Math.floor((today - new Date(startDate)) / 86400000)));
+
+    // Fetch historical + forecast in one call
+    const url = `https://api.open-meteo.com/v1/forecast?` +
+      `latitude=${lat}&longitude=${lon}` +
+      `&daily=temperature_2m_max,temperature_2m_min,precipitation_sum,` +
+      `relative_humidity_2m_max,relative_humidity_2m_min` +
+      `&past_days=${pastDays}&forecast_days=7` +
+      `&timezone=America%2FChicago&temperature_unit=fahrenheit&precipitation_unit=inch`;
+
+    const resp = await fetch(url);
+    if (!resp.ok) throw new Error(`API error ${resp.status}`);
+    const json = await resp.json();
+
+    const data = processData(json, startDate, todayStr);
+    renderDashboard(data, stationName, startDate, todayStr, lat, lon);
+
+  } catch(err) {
+    const net = err.name === 'TypeError' || err.message.includes('fetch') || err.message.includes('Load');
+    showError(net
+      ? `Network blocked in this preview.<br><span style="font-size:10px;opacity:.6">Download → open in Safari or Chrome, or visit your GitHub Pages URL.</span>`
+      : err.message);
+  } finally {
+    btn.disabled = false; btn.textContent = 'Load';
+  }
+}
+
+// ── PROCESS DATA ───────────────────────────────────────
+function processData(json, startDate, todayStr) {
+  const rnd = (v, d=1) => v != null ? Math.round(v*10**d)/10**d : null;
+
+  const dt = json.daily.time;
+  const dmax = json.daily.temperature_2m_max;
+  const dmin = json.daily.temperature_2m_min;
+  const dpr  = json.daily.precipitation_sum;
+  const drhmax = json.daily.relative_humidity_2m_max;
+  const drhmin = json.daily.relative_humidity_2m_min;
+
+  const daily = [];
+  dt.forEach((date, i) => {
+    const tmax = dmax[i], tmin = dmin[i];
+    const rhmean = (drhmax[i]!=null&&drhmin[i]!=null) ? (drhmax[i]+drhmin[i])/2 : null;
+    const tmxCap = tmax != null ? Math.min(tmax, 86) : null;
+    const gdu = (tmxCap!=null&&tmin!=null) ? Math.max(0,(tmxCap+Math.max(tmin,50))/2-50) : null;
+    daily.push({
+      date, tmax:rnd(tmax), tmin:rnd(tmin), rhmean:rnd(rhmean,1),
+      rain: rnd(dpr[i], 2),
+      gdu:  rnd(gdu, 1),
+      isForecast: date > todayStr
+    });
+  });
+
+  // Totals from startDate (observed only)
+  const fromStart = daily.filter(d => d.date >= startDate && !d.isForecast);
+  const totalRain = fromStart.reduce((s,d) => s+(d.rain||0), 0);
+  const totalGDU  = fromStart.reduce((s,d) => s+(d.gdu||0), 0);
+  const rainDays  = fromStart.filter(d => (d.rain||0) >= 0.01).length;
+
+  // Today / most recent observed
+  const obsToday = [...daily].filter(d => !d.isForecast).pop();
+
+  // 7-day forecast
+  const forecast = daily.filter(d => d.isForecast).slice(0, 7);
+  // Projected rain & GDU over forecast window
+  const fcRain = forecast.reduce((s,d)=>s+(d.rain||0),0);
+  const fcGDU  = forecast.reduce((s,d)=>s+(d.gdu||0),0);
+
+  return { daily, fromStart, obsToday, forecast, totalRain, totalGDU, rainDays, fcRain, fcGDU };
+}
+
+// ── RENDER DASHBOARD ───────────────────────────────────
+function renderDashboard(data, stationName, startDate, todayStr, lat, lon) {
+  const { obsToday, totalRain, totalGDU, rainDays, fromStart, forecast, fcRain, fcGDU } = data;
+  const d = obsToday;
+
+  // Update meta bar
+  document.getElementById('metaBar').style.display = 'flex';
+  document.getElementById('metaStation').innerHTML = `<strong>${stationName}</strong>`;
+  document.getElementById('metaCoords').textContent = `${parseFloat(lat).toFixed(2)}°N, ${Math.abs(parseFloat(lon)).toFixed(2)}°W`;
+  document.getElementById('metaStart').textContent = fmtFullDate(startDate);
+  document.getElementById('metaUpdated').textContent = `Updated ${new Date().toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'})}`;
+
+  // GDU stage
+  const stage = cornStage(totalGDU);
+
+  // Rain deficit/surplus (rough: 0.1"/day baseline for SD growing season)
+  const days = fromStart.length;
+  const expectedRain = days * 0.10;
+  const rainDelta = totalRain - expectedRain;
+  const rainBadge = rainDelta >= 0.5 ? {txt:`+${rainDelta.toFixed(1)}" surplus`, cls:'badge-blue'}
+    : rainDelta <= -0.5 ? {txt:`${rainDelta.toFixed(1)}" deficit`, cls:'badge-red'}
+    : {txt:'Near normal', cls:'badge-green'};
+
+  const html = `
+    <!-- ── CURRENT CONDITIONS ── -->
+    <div class="sec-label">Current Conditions</div>
+    <div class="card-grid">
+
+      <div class="stat-card amber">
+        <div class="accent-bar"></div>
+        <div class="card-icon">☀️</div>
+        <div class="card-label">Air high today</div>
+        <div class="card-value">${d?.tmax != null ? d.tmax : '—'}<span class="card-unit">${d?.tmax != null ? '°F':''}</span></div>
+        <div class="card-sub">Low: ${d?.tmin != null ? d.tmin+'°F' : '—'}</div>
+        <div class="card-badge badge-gray">Avg ${d?.tmax!=null&&d?.tmin!=null?((d.tmax+d.tmin)/2).toFixed(1)+'°F':'—'}</div>
+      </div>
+
+      <div class="stat-card rain">
+        <div class="accent-bar"></div>
+        <div class="card-icon">🌧️</div>
+        <div class="card-label">Rain today</div>
+        <div class="card-value md">${d?.rain != null ? d.rain : '—'}<span class="card-unit">${d?.rain != null ? '"':''}</span></div>
+        <div class="card-sub">Today's precipitation</div>
+        <div class="card-badge ${(d?.rain||0)>=0.25?'badge-blue':(d?.rain||0)>=0.01?'badge-blue':'badge-gray'}">${(d?.rain||0)>=0.25?'Significant rain':(d?.rain||0)>=0.01?'Light rain':'No rain'}</div>
+      </div>
+
+      ${d?.rhmean != null ? `
+      <div class="stat-card purple">
+        <div class="accent-bar"></div>
+        <div class="card-icon">💧</div>
+        <div class="card-label">Rel. humidity</div>
+        <div class="card-value md">${d.rhmean}<span class="card-unit">%</span></div>
+        <div class="card-sub">Daily mean</div>
+        <div class="card-badge ${d.rhmean>70?'badge-blue':d.rhmean<35?'badge-amber':'badge-green'}">${d.rhmean>70?'High humidity':d.rhmean<35?'Very dry':'Normal'}</div>
+      </div>` : ''}
+
+    </div>
+
+    <!-- ── TOTALS FROM START DATE ── -->
+    <div class="sec-label">Totals since ${fmtFullDate(startDate)}</div>
+    <div class="card-grid wide">
+
+      <div class="stat-card rain">
+        <div class="accent-bar"></div>
+        <div class="card-icon">🌧️</div>
+        <div class="card-label">Total precipitation</div>
+        <div class="card-value">${totalRain.toFixed(2)}<span class="card-unit">"</span></div>
+        <div class="card-sub">${rainDays} rain days · ${days} days total</div>
+        <div class="card-badge ${rainBadge.cls}">${rainBadge.txt}</div>
+      </div>
+
+      <div class="stat-card purple">
+        <div class="accent-bar"></div>
+        <div class="card-icon">🌽</div>
+        <div class="card-label">GDU accumulated (Base-50)</div>
+        <div class="card-value">${totalGDU.toFixed(0)}<span class="card-unit"> GDU</span></div>
+        <div class="card-sub">${stage.stage} · ${stage.desc}</div>
+        <div class="card-badge badge-purple">${(totalGDU/2700*100).toFixed(1)}% to maturity</div>
+      </div>
+
+      <div class="stat-card amber">
+        <div class="accent-bar"></div>
+        <div class="card-icon">📅</div>
+        <div class="card-label">Days observed</div>
+        <div class="card-value">${days}<span class="card-unit"> days</span></div>
+        <div class="card-sub">Since ${fmtFullDate(startDate)}</div>
+        <div class="card-badge badge-gray">${(totalRain/Math.max(days,1)).toFixed(3)}" avg/day</div>
+      </div>
+
+      <div class="stat-card green">
+        <div class="accent-bar"></div>
+        <div class="card-icon">🌡️</div>
+        <div class="card-label">Avg daily GDU</div>
+        <div class="card-value md">${days>0?(totalGDU/days).toFixed(1):'—'}<span class="card-unit"> /day</span></div>
+        <div class="card-sub">Base-50°F corn scale</div>
+        <div class="card-badge badge-purple">${cornStage(totalGDU).stage}</div>
+      </div>
+
+    </div>
+
+    <!-- ── ADVISOR INSIGHT ── -->
+    ${buildInsight(d, totalRain, totalGDU, days, stage, stationName, startDate)}
+
+    <!-- ── 7-DAY OUTLOOK ── -->
+    <div class="sec-label">7-Day Outlook</div>
+    <div class="forecast-strip">
+      ${forecast.map((f, i) => `
+        <div class="fc-day${i===0?' today':''}">
+          <div class="fc-dow">${i===0?'Today':fmtDow(f.date)}</div>
+          <div class="fc-hi">${f.tmax!=null?f.tmax+'°':'—'}</div>
+          <div class="fc-lo">${f.tmin!=null?f.tmin+'°':'—'}</div>
+          <div class="fc-rain">${(f.rain||0)>0?f.rain+'"':'—'}</div>
+          <div class="fc-gdu">${f.gdu!=null?'+'+f.gdu.toFixed(0)+' GDU':''}</div>
+        </div>`).join('')}
+    </div>
+
+    <!-- 7-day summary cards -->
+    <div class="card-grid">
+      <div class="stat-card rain">
+        <div class="accent-bar"></div>
+        <div class="card-label">7-day forecast rain</div>
+        <div class="card-value md">${fcRain.toFixed(2)}<span class="card-unit">"</span></div>
+        <div class="card-sub">Projected precipitation</div>
+      </div>
+      <div class="stat-card purple">
+        <div class="accent-bar"></div>
+        <div class="card-label">7-day projected GDU</div>
+        <div class="card-value md">${fcGDU.toFixed(0)}<span class="card-unit"> GDU</span></div>
+        <div class="card-sub">Adds to ${totalGDU.toFixed(0)} → <strong>${(totalGDU+fcGDU).toFixed(0)}</strong> total</div>
+      </div>
+    </div>
+
+    <div class="disclaimer">
+      ⚠ Model estimates based on gridded weather data from ERA5-Land reanalysis and GFS forecast. Verify critical decisions with in-field measurements.
+    </div>`;
+
+  document.getElementById('mainContent').innerHTML = html;
+}
+
+// ── INSIGHT TEXT ──────────────────────────────────────
+function buildInsight(d, totalRain, totalGDU, days, stage, stationName, startDate) {
+  if (!d) return '';
+  const lines = [];
+
+  // Rainfall
+  const expectedRain = days * 0.10;
+  const delta = totalRain - expectedRain;
+  if (delta <= -0.75) lines.push(`Precipitation since ${fmtFullDate(startDate)}: <strong>${totalRain.toFixed(2)}"</strong> — approximately <strong>${Math.abs(delta).toFixed(1)}" below</strong> seasonal baseline. Topsoil moisture may be limiting.`);
+  else if (delta >= 0.75) lines.push(`Precipitation since ${fmtFullDate(startDate)}: <strong>${totalRain.toFixed(2)}"</strong> — approximately <strong>${delta.toFixed(1)}" above</strong> seasonal baseline. Field conditions may be wet.`);
+  else lines.push(`Precipitation since ${fmtFullDate(startDate)}: <strong>${totalRain.toFixed(2)}"</strong> across ${days} days — near seasonal average.`);
+
+  // GDU
+  if (totalGDU > 0) lines.push(`GDU accumulation: <strong>${totalGDU.toFixed(0)} base-50</strong> — corn is at approximately <strong>${stage.stage}</strong> (${stage.desc}).`);
+
+  return `<div class="insight">
+    <div class="insight-label">📋 Advisor Summary · ${stationName}</div>
+    <div class="insight-text">${lines.join(' ')}</div>
+  </div>`;
+}
+
+// ── CORN STAGES ───────────────────────────────────────
+function cornStage(gdu) {
+  if (gdu<50)   return{stage:'Pre-VE',desc:'Not yet emerged'};
+  if (gdu<200)  return{stage:'VE–V3',desc:'Seedling'};
+  if (gdu<350)  return{stage:'V3–V6',desc:'Early vegetative'};
+  if (gdu<650)  return{stage:'V6–V12',desc:'Mid vegetative'};
+  if (gdu<800)  return{stage:'V12–VT',desc:'Late vegetative'};
+  if (gdu<1100) return{stage:'VT–R1',desc:'Tassel / Silk'};
+  if (gdu<1400) return{stage:'R1–R3',desc:'Blister / Milk'};
+  if (gdu<2000) return{stage:'R3–R5',desc:'Milk / Dough'};
+  if (gdu<2700) return{stage:'R5–R6',desc:'Dent / Maturity'};
+  return{stage:'R6',desc:'Physiological maturity'};
+}
+
+// ── DATE HELPERS ──────────────────────────────────────
+function fmtFullDate(s) {
+  return new Date(s+'T12:00:00').toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'});
+}
+function fmtDow(s) {
+  return new Date(s+'T12:00:00').toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric'});
+}
+
+// ── UI ────────────────────────────────────────────────
+function showLoading() {
+  document.getElementById('mainContent').innerHTML =
+    `<div class="state-box"><div class="spinner"></div><div class="state-title">Loading conditions…</div><div class="state-sub">Fetching from Open-Meteo</div></div>`;
+}
+function showError(msg) {
+  document.getElementById('mainContent').innerHTML =
+    `<div class="state-box"><div class="state-icon">⚠️</div><div class="state-title">Could not load data</div><div class="state-sub" style="line-height:1.9">${msg}</div></div>`;
+}
+function copyLink() {
+  const s = document.getElementById('stationSelect');
+  const sd = document.getElementById('startDate').value;
+  const url = `${location.href.split('?')[0]}?station=${encodeURIComponent(s.value)}&start=${sd}`;
+  navigator.clipboard.writeText(url).then(() => {
+    const el = document.getElementById('toast');
+    el.classList.add('show');
+    setTimeout(() => el.classList.remove('show'), 2400);
+  });
+}
+
+// Deep-link
+(function(){
+  const p = new URLSearchParams(location.search);
+  if (p.get('station')) {
+    const sel = document.getElementById('stationSelect');
+    for (let o of sel.options) if (o.value === p.get('station')) { sel.value = p.get('station'); break; }
+  }
+  if (p.get('start')) {
+    document.getElementById('startDate').value = p.get('start');
+    clearPresets();
+  }
+  if (p.get('station') || p.get('start')) loadData();
 })();
 </script>
 </body>
